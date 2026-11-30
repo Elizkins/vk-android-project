@@ -1,6 +1,6 @@
 package com.semenova.vkandroidproject.domain.usecase
 
-import com.semenova.vkandroidproject.domain.AppRepository
+import com.semenova.vkandroidproject.domain.repository.AppRepository
 import javax.inject.Inject
 
 class LoadRatingSequentially @Inject constructor(

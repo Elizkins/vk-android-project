@@ -2,7 +2,7 @@ package com.semenova.vkandroidproject.domain.usecase
 
 import com.semenova.vkandroidproject.domain.AppCategory
 import com.semenova.vkandroidproject.domain.AppItem
-import com.semenova.vkandroidproject.domain.AppRepository
+import com.semenova.vkandroidproject.domain.repository.AppRepository
 import javax.inject.Inject
 
 class GetAppById @Inject constructor(

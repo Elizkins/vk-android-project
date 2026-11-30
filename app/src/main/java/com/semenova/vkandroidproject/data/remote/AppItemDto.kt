@@ -4,6 +4,7 @@ import com.semenova.vkandroidproject.data.remote.AppCategoryDto
 import com.semenova.vkandroidproject.domain.AppCategory
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 @Serializable
 data class AppItemDto(
@@ -24,5 +25,7 @@ data class AppItemDto(
     @SerialName("screenshotUrlList")
     val screenshotUrlList: List<String> = emptyList(),
     @SerialName("description")
-    val description: String = ""
+    val description: String = "",
+    @Transient
+    val isInWishlist: Boolean = false,
 )

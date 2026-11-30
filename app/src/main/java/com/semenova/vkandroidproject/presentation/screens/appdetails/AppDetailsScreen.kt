@@ -57,11 +57,12 @@ fun AppDetailsScreen(
     
     Scaffold { innerPadding ->
         
-        when(state){
+        when (state) {
             is AppScreenState.Content -> {
                 val app = (state as AppScreenState.Content).app
                 val apps = (state as AppScreenState.Content).apps
                 val installState = (state as AppScreenState.Content).installState
+                val isInWishlist = (state as AppScreenState.Content).isInWishlist
                 Column(
                     modifier = modifier
                         .padding(innerPadding)
@@ -73,6 +74,10 @@ fun AppDetailsScreen(
                         onShareClick = {
                             viewModel.sendMessage()
                         },
+                        onWishlistClick = {
+                            viewModel.toggleWishlist()
+                        },
+                        isInWishlist = isInWishlist
                     )
                     Spacer(Modifier.height(8.dp))
                     AppDetailsHeader(
@@ -134,6 +139,7 @@ fun AppDetailsScreen(
                     )
                 }
             }
+            
             AppScreenState.Error -> {
                 Box(
                     modifier = Modifier.fillMaxSize(),
@@ -147,6 +153,7 @@ fun AppDetailsScreen(
                     )
                 }
             }
+            
             AppScreenState.Loading -> {
                 Box(
                     modifier = Modifier.fillMaxSize(),

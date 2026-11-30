@@ -1,12 +1,17 @@
 package com.semenova.vkandroidproject.di
 
+import android.content.Context
+import androidx.room.Room
+import com.semenova.vkandroidproject.data.local.AppDao
+import com.semenova.vkandroidproject.data.local.AppDatabase
 import com.semenova.vkandroidproject.data.remote.AppsApiService
 import com.semenova.vkandroidproject.data.repository.AppRepositoryImpl
-import com.semenova.vkandroidproject.domain.AppRepository
+import com.semenova.vkandroidproject.domain.repository.AppRepository
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -77,5 +82,23 @@ interface DataModule {
         ): AppsApiService {
             return retrofit.create()
         }
+        
+        @Provides
+        @Singleton
+        fun provideDatabase(
+            @ApplicationContext context: Context,
+        ): AppDatabase {
+            return Room.databaseBuilder(
+                context = context,
+                klass = AppDatabase::class.java,
+                name = "app_database.db"
+            ).fallbackToDestructiveMigration(true).build()
+        }
+        
+        @Provides
+        @Singleton
+        fun provideDao(
+            database: AppDatabase
+        ): AppDao = database.appDao()
     }
 }

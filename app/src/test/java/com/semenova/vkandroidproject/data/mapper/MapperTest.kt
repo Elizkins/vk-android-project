@@ -46,7 +46,7 @@ class MapperTest {
         val first = dto().copy(id = "1")
         val second = dto().copy(id = "2", category = AppCategoryDto.NEWS)
         
-        val result = listOf(first, second).toAppItemsEntities()
+        val result = listOf(first, second).dtoToAppItems()
         
         assertEquals(listOf("1", "2"), result.map { it.id })
         assertEquals(listOf(AppCategory.FUN, AppCategory.COMM), result.map { it.category })
@@ -54,14 +54,14 @@ class MapperTest {
     
     @Test
     fun `toAppItemsEntities returns empty list for empty input`() {
-        assertTrue(emptyList<AppItemDto>().toAppItemsEntities().isEmpty())
+        assertTrue(emptyList<AppItemDto>().dtoToAppItems().isEmpty())
     }
     
     @Test
     fun `list mapper and single mapper give the same result`() {
         val item = dto()
         
-        assertEquals(listOf(item.toAppItemEntity()), listOf(item).toAppItemsEntities())
+        assertEquals(listOf(item.toAppItemEntity()), listOf(item).dtoToAppItems())
     }
     
     @ParameterizedTest(name = "{0} -> {1}")
