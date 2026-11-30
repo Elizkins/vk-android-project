@@ -1,10 +1,14 @@
 package com.semenova.vkandroidproject.data.repository
 
+import com.semenova.vkandroidproject.data.local.AppDao
+import com.semenova.vkandroidproject.data.local.AppItemDbModel
 import com.semenova.vkandroidproject.data.mapper.toAppItemEntity
-import com.semenova.vkandroidproject.data.mapper.toAppItemsEntities
+import com.semenova.vkandroidproject.data.mapper.dtoToAppItems
+import com.semenova.vkandroidproject.data.mapper.toAppItemsDbModels
 import com.semenova.vkandroidproject.data.remote.AppsApiService
 import com.semenova.vkandroidproject.data.test.AppItemDto
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeEach
@@ -12,6 +16,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import java.io.IOException
 
@@ -20,33 +26,53 @@ class AppRepositoryImplTest {
     
     @Mock
     lateinit var apiService: AppsApiService
+    @Mock
+    lateinit var dao: AppDao
     
     private lateinit var repository: AppRepositoryImpl
     
     @BeforeEach
     fun setUp() {
-        repository = AppRepositoryImpl(apiService)
+        repository = AppRepositoryImpl(apiService, dao)
     }
     
     @Test
-    fun `getAllApps maps dto to domain`() = runTest {
-        val dtos = listOf(AppItemDto(), AppItemDto())
+    fun `getAllApps loads from api and inserts into db when db is empty`() = runTest {
+        val dtos = listOf(AppItemDto(id = "1"), AppItemDto(id = "2"))
+        val dbModels = dtos.toAppItemsDbModels()
+        whenever(dao.count()).thenReturn(0)
         whenever(apiService.getApps()).thenReturn(dtos)
+        whenever(dao.getAll()).thenReturn(flowOf(dbModels))
         
         val result = repository.getAllApps().first()
         
-        assertEquals(dtos.toAppItemsEntities(), result)
+        verify(apiService).getApps()
+        verify(dao).insert(dbModels)
+        assertEquals(dbModels.map { it.toAppItemEntity() }, result)
     }
     
     @Test
-    fun `getAllApps returns empty list when api fails`() = runTest {
+    fun `getAllApps does not call api when db is not empty`() = runTest {
+        val dbModels = listOf(AppItemDto(id = "1")).toAppItemsDbModels()
+        whenever(dao.count()).thenReturn(1)
+        whenever(dao.getAll()).thenReturn(flowOf(dbModels))
+        
+        val result = repository.getAllApps().first()
+        
+        verify(apiService, never()).getApps()
+        assertEquals(dbModels.map { it.toAppItemEntity() }, result)
+    }
+    
+    @Test
+    fun `getAllApps returns empty list when api fails and db is empty`() = runTest {
+        whenever(dao.count()).thenReturn(0)
         whenever(apiService.getApps()).thenAnswer { throw IOException("NO NETWORK") }
+        whenever(dao.getAll()).thenReturn(flowOf(emptyList()))
         
         val result = repository.getAllApps().first()
         
         assertTrue(result.isEmpty())
     }
-    
     @Test
     fun `getAppItemById maps dto to domain`() = runTest {
         val dto = AppItemDto()

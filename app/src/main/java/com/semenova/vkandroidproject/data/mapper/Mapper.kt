@@ -1,5 +1,6 @@
 package com.semenova.vkandroidproject.data.mapper
 
+import com.semenova.vkandroidproject.data.local.AppItemDbModel
 import com.semenova.vkandroidproject.data.remote.AppCategoryDto
 import com.semenova.vkandroidproject.data.test.AppItemDto
 import com.semenova.vkandroidproject.domain.AppCategory
@@ -34,7 +35,7 @@ fun AppCategoryDto.toDomain(): AppCategory = when (this) {
     AppCategoryDto.UNKNOWN -> AppCategory.UNKNOWN
 }
 
-fun List<AppItemDto>.toAppItemsEntities(): List<AppItem> {
+fun List<AppItemDto>.dtoToAppItems(): List<AppItem> {
     return map { appItemDto ->
         AppItem(
             id = appItemDto.id,
@@ -46,6 +47,23 @@ fun List<AppItemDto>.toAppItemsEntities(): List<AppItem> {
             iconUrl = appItemDto.iconUrl,
             screenshotUrlList = appItemDto.screenshotUrlList,
             description = appItemDto.description,
+            isInWishlist = appItemDto.isInWishlist
+        )
+    }
+}
+fun List<AppItemDto>.toAppItemsDbModels(): List<AppItemDbModel> {
+    return map { appItemDto ->
+        AppItemDbModel(
+            id = appItemDto.id,
+            name = appItemDto.name,
+            developer = appItemDto.developer,
+            category = appItemDto.category.toDomain(),
+            ageRating = appItemDto.ageRating,
+            size = appItemDto.size,
+            iconUrl = appItemDto.iconUrl,
+            screenshotUrlList = appItemDto.screenshotUrlList,
+            description = appItemDto.description,
+            isInWishlist = appItemDto.isInWishlist
         )
     }
 }
@@ -61,5 +79,36 @@ fun AppItemDto.toAppItemEntity(): AppItem {
         iconUrl = this.iconUrl,
         screenshotUrlList = this.screenshotUrlList,
         description = this.description,
+        isInWishlist = this.isInWishlist
+    )
+}
+
+fun AppItem.toAppItemDbModel(): AppItemDbModel {
+    return AppItemDbModel(
+        id = this.id,
+        name = this.name,
+        developer = this.developer,
+        category = this.category,
+        ageRating = this.ageRating,
+        size = this.size,
+        iconUrl = this.iconUrl,
+        screenshotUrlList = this.screenshotUrlList,
+        description = this.description,
+        isInWishlist = this.isInWishlist
+    )
+}
+
+fun AppItemDbModel.toAppItemEntity(): AppItem {
+    return AppItem(
+        id = this.id,
+        name = this.name,
+        developer = this.developer,
+        category = this.category,
+        ageRating = this.ageRating,
+        size = this.size,
+        iconUrl = this.iconUrl,
+        screenshotUrlList = this.screenshotUrlList,
+        description = this.description,
+        isInWishlist = this.isInWishlist
     )
 }

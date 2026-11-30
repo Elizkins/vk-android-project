@@ -2,8 +2,7 @@ package com.semenova.vkandroidproject.domain.usecase
 
 import com.semenova.vkandroidproject.domain.AppCategory
 import com.semenova.vkandroidproject.domain.AppItem
-import com.semenova.vkandroidproject.domain.AppRepository
-import kotlinx.coroutines.flow.Flow
+import com.semenova.vkandroidproject.domain.repository.AppRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -147,6 +146,7 @@ class UseCasesTests {
         size = size,
         iconUrl = iconUrl,
         screenshotUrlList = screenshotUrlList,
-        description = description
+        description = description,
+        isInWishlist = false
     )
 }

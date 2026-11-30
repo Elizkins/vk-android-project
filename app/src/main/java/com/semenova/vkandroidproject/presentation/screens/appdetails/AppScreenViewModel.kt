@@ -3,10 +3,10 @@ package com.semenova.vkandroidproject.presentation.screens.appdetails
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.semenova.vkandroidproject.domain.AppItem
-import com.semenova.vkandroidproject.domain.AppRepository
+import com.semenova.vkandroidproject.domain.usecase.ChangeFavouriteStatusUseCase
 import com.semenova.vkandroidproject.domain.usecase.GetAllApps
 import com.semenova.vkandroidproject.domain.usecase.GetAppById
-import com.semenova.vkandroidproject.presentation.screens.applist.AppListScreenEvent
+import com.semenova.vkandroidproject.domain.usecase.ObserveAppDetails
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -15,12 +15,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -32,6 +31,8 @@ import kotlin.time.Duration.Companion.milliseconds
 class AppScreenViewModel @AssistedInject constructor(
     private val getAllApps: GetAllApps,
     private val getAppById: GetAppById,
+    private val changeFavouriteStatusUseCase: ChangeFavouriteStatusUseCase,
+    private val observeAppDetails: ObserveAppDetails,
     @Assisted("appId") private val appId: String
 ) : ViewModel() {
     
@@ -52,17 +53,32 @@ class AppScreenViewModel @AssistedInject constructor(
     
     init {
         viewModelScope.launch {
-            getAllApps()
+            val app = getAppById(appId)
+            
+            combine(
+                getAllApps(),
+                observeAppDetails(appId)
+            ) { allApps, saved -> allApps to saved.isInWishlist }
                 .onStart { _state.value = AppScreenState.Loading }
-                .onEach { allApps ->
-                    _state.value = AppScreenState.Content(
-                        app = getAppById(appId),
-                        apps = allApps,
-                        installState = InstallState.NotInstalled
-                    )
+                .onEach { (allApps, inWishlist) ->
+                    _state.update { previous ->
+                        AppScreenState.Content(
+                            app = app,
+                            apps = allApps,
+                            installState = (previous as? AppScreenState.Content)
+                                ?.installState ?: InstallState.NotInstalled,
+                            isInWishlist = inWishlist
+                        )
+                    }
                 }
                 .catch { _state.value = AppScreenState.Error }
                 .collect()
+        }
+    }
+    
+    fun toggleWishlist() {
+        viewModelScope.launch {
+            changeFavouriteStatusUseCase(appId)
         }
     }
     
@@ -78,7 +94,7 @@ class AppScreenViewModel @AssistedInject constructor(
         val current = _state.value
         if (current !is AppScreenState.Content) return
         
-        when(current.installState) {
+        when (current.installState) {
             InstallState.Installed -> {
             
             }
@@ -124,7 +140,8 @@ sealed interface AppScreenState {
     data class Content(
         val apps: List<AppItem> = emptyList(),
         val app: AppItem,
-        val installState: InstallState
+        val installState: InstallState,
+        val isInWishlist: Boolean
     ) : AppScreenState
     
     data object Loading : AppScreenState
